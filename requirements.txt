@@ -1,0 +1,4 @@
+pysysaudio==0.2.0
+numpy>=2.2,<3
+moderngl==5.13.0
+glfw==2.11.0
