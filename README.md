@@ -108,21 +108,36 @@ beside the Python script. A bad edit keeps the last successfully linked shader
 rendering. Fix and save the file to recover. A failed initial compilation leaves
 a plain background and an error indicator until you repair the shader.
 
-Start editing `shaders/01_orb.frag`: it is just a circle whose radius follows
-`u_volume`. `02_ripples.frag` adds slowly traveling rings. Both are plain GLSL
-330 files. `fullscreen.vert` draws a single full-window triangle.
+### Try a Shadertoy shader
 
-Available uniforms (unused ones may be omitted):
+1. Choose a single-pass shader on [Shadertoy](https://www.shadertoy.com/).
+   [Fireball](https://www.shadertoy.com/view/MtXSzS) is one example to explore.
+2. Paste the Image tab, including its helper functions and `mainImage`, into
+   `shaders/fire.local.frag`. Leave out any `#version` line or declarations
+   for the uniforms below. Sound Buoy supplies those and calls `mainImage`.
+3. Run the visualizer and press Tab until your shader appears. Save edits
+   to reload. To make a fireball pulse, try replacing a fixed camera distance
+   of `7.5` with `7.5 - 2.5 * iVolume`.
+
+The wrapper targets GLSL 330. Shaders using textures, iChannel inputs,
+buffer passes, mouse input or other unsupported uniforms need adaptation.
+Git ignores `shaders/*.local.frag`. Check the author's license before sharing
+a shader or an adaptation.
 
 | Uniform | GLSL type | Value |
 | --- | --- | --- |
-| `u_resolution` | `vec2` | Framebuffer width and height in pixels |
-| `u_time` | `float` | Animation seconds, excluding paused time |
-| `u_volume` | `float` | Smoothed RMS times sensitivity, clamped to 0..1 |
-| `u_peak` | `float` | Current peak times sensitivity, clamped to 0..1 |
+| `iResolution` | `vec3` | Framebuffer width and height in pixels, then 1.0 |
+| `iTime` | `float` | Animation seconds, excluding paused time |
+| `iVolume` | `float` | Smoothed RMS times sensitivity, clamped to 0..1 |
+| `iPeak` | `float` | Current peak times sensitivity, clamped to 0..1 |
 
-The circle rests at a small size during silence. The ripple shader also uses
-`u_time`, so its rings drift gently even when quiet. No audio files are saved.
+Sound Buoy adds `iVolume` and `iPeak` for audio. See `shaders/01_orb.frag`
+for a circle that grows with volume and `02_ripples.frag` for animated rings.
+No audio files are saved.
+
+Standalone GLSL files with `void main()` still work. Declare your own uniforms
+in those files. The older `u_resolution` (vec2), `u_time`, `u_volume` and
+`u_peak` names remain available.
 
 Run GPU checks (without audio capture):
 

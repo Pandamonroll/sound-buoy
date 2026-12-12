@@ -4,6 +4,7 @@ import argparse
 import logging
 import math
 from pathlib import Path
+import re
 import sys
 import time
 
@@ -16,6 +17,27 @@ from audio_meter import positive_number
 ROOT = Path(__file__).resolve().parent
 SHADERS = ROOT / "shaders"
 LOGGER = logging.getLogger("shaders")
+
+
+def fragment_source(path):
+    """Wrap a Shadertoy Image tab, leaving standalone GLSL programs intact."""
+    source = path.read_text(encoding="utf-8-sig")
+    code = re.sub(r"//[^\n]*|/\*.*?\*/", " ", source, flags=re.S)
+    if re.search(r"\bvoid\s+main\s*\(", code) or not re.search(r"\bvoid\s+mainImage\s*\(", code):
+        return source
+
+    return """#version 330 core
+uniform vec3 iResolution;
+uniform float iTime;
+uniform float iVolume;
+uniform float iPeak;
+out vec4 buoyColor;
+#line 1
+""" + source + """
+void main() {
+    mainImage(buoyColor, gl_FragCoord.xy);
+}
+"""
 
 
 class ShaderProgram:
@@ -46,7 +68,7 @@ class ShaderProgram:
         try:
             candidate = self.context.program(
                 vertex_shader=self.vertex_path.read_text(encoding="utf-8-sig"),
-                fragment_shader=path.read_text(encoding="utf-8-sig"),
+                fragment_shader=fragment_source(path),
             )
             vao = self.context.vertex_array(candidate, [])
         except (OSError, UnicodeError, moderngl.Error) as error:
@@ -70,7 +92,9 @@ class ShaderProgram:
         if self.program is None:
             self.context.clear(0.957, 0.941, 0.906)
             return
-        for name, value in (("u_resolution", (float(width), float(height))),
+        for name, value in (("iResolution", (float(width), float(height), 1.0)),
+                            ("iTime", elapsed), ("iVolume", volume), ("iPeak", peak),
+                            ("u_resolution", (float(width), float(height))),
                             ("u_time", elapsed), ("u_volume", volume), ("u_peak", peak)):
             uniform = self.program.get(name, None)
             if uniform is not None:

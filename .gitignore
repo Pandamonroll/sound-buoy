@@ -5,3 +5,8 @@ __pycache__/
 .DS_Store
 .env
 .env.*
+
+# Personal shaders
+/shaders/03_test.frag
+/shaders/04_fire.frag
+/shaders/*.local.frag

@@ -24,8 +24,8 @@ def main():
         quiet = pixels(0.0)
         loud = pixels(1.0)
         changed = np.count_nonzero(quiet != loud)
-        assert changed > 1000, "u_volume did not change the rendered circle"
-        print(f"PASS: u_volume changes {changed} color components.")
+        assert changed > 1000, "iVolume did not change the rendered circle"
+        print(f"PASS: iVolume changes {changed} color components.")
 
         for path in sorted(SHADERS.glob("*.frag")):
             assert shader.load(path), f"Could not compile {path.name}"
@@ -34,6 +34,22 @@ def main():
 
         with tempfile.TemporaryDirectory(prefix="sound-buoy-shader-check-") as temp:
             path = Path(temp) / "reload.frag"
+            path.write_text("""// void main() in a comment
+void mainImage(out vec4 color, in vec2 pixel) {
+    color = vec4(pixel.x / iResolution.x, iTime, iPeak * iResolution.z, 1.0);
+}
+""", encoding="utf-8")
+            assert shader.load(path)
+            assert np.allclose(pixels(1.0)[:3], [1, 128, 255], atol=1)
+            path.write_text("""#version 330 core
+uniform float u_volume;
+out vec4 color;
+void main() { color = vec4(u_volume); }
+""", encoding="utf-8")
+            assert shader.load(path)
+            assert np.all(pixels(1.0) == 255)
+            print("PASS: Image tabs and legacy GLSL both render.")
+
             path.write_text((SHADERS / "01_orb.frag").read_text(), encoding="utf-8")
             assert shader.load(path)
             before = pixels(0.5)
